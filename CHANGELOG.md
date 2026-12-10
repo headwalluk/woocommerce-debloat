@@ -4,6 +4,27 @@ All notable changes to the patch set are documented here, grouped by WooCommerce
 
 ---
 
+## 11.3.2 — 2026-12-10
+
+Bump-only. The 11.3.1 patch applied cleanly with zero offset; the only content change is the badge,
+bumped to `&#10003; Patched 2026-12-10`, green style and `PHP_INT_MAX` unchanged. 25 files, as before.
+
+11.3.2 is a small fix release, 27 files. It adds output escaping to the `wc_error` query-arg notice and
+the add-to-cart-with-options out-of-stock message. It also makes Store API checkout reads stop
+overwriting a draft order when another request has changed the session, and has the mini-cart register
+its error-notice HTML in interactivity state, keyed by message hash. The rest is `@since 11.4.0` →
+`11.3.1` docblock corrections. None of the changed files is a patch target, and nothing adds an outbound
+call, a cron job, a Tracks event or an admin surface.
+
+Drift watchlist: every count at baseline. The admin `app`/`embed` bundles, `FeaturesController.php`
+and `ComparisonOperation.php` are byte-identical to 11.3.1. Outbound HTTP callsites are flat against
+11.3.1.
+
+Verified against a pristine 11.3.2 extraction in the `patch -p1 --directory=woocommerce` shape `wpatch`
+uses: zero rejects, fuzz or offset; `php -l` clean on every changed PHP file.
+
+---
+
 ## 11.3.1 — 2026-11-19
 
 Bump-only. The 11.3.0 patch applied cleanly; the only content change is the badge, bumped to
