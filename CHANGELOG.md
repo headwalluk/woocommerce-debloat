@@ -4,6 +4,55 @@ All notable changes to the patch set are documented here, grouped by WooCommerce
 
 ---
 
+## 11.4.1 — 2026-12-17
+
+Base is the 11.3.2 patch, which applied with offsets but no fuzz or rejects. One new target; badge bumped to
+`&#10003; Patched 2026-12-17`, green style and `PHP_INT_MAX` unchanged. 26 files (was 25).
+
+**New: block the AI shopping rules fetch (tier 1, early return).** 11.4.0 adds AI shopping health
+(`src/Internal/AgentReadiness/`), with no feature flag, so it is on for every store as WooCommerce >
+Settings > AI tools. Before each scan `RemoteRules::refresh()` fetches
+`woocommerce.com/wp-json/wccom/agent-readiness/1.0/rules.json`, with the site URL in the user agent. The
+patch returns `false` first, so the checks bundled with WooCommerce run instead. Upstream also skips the
+fetch when `woocommerce_show_marketplace_suggestions` is `no`, which our options block forces; the early
+return means we do not depend on that. It also blocks a custom URL set with the
+`woocommerce_agent_readiness_rules_url` filter.
+A rules file already stored by an unpatched 11.4.x stays in use, frozen, until the
+`woocommerce_agent_readiness_remote_rules` option is deleted.
+
+There is no 11.4.0 patch. 11.4.1 replaced it a day later and differs by one code change, in
+`html-order-item-meta.php`: the order item meta edit form now falls back to the stored key or value only
+when the formatted one is its decoded copy or is not scalar, and skips values it cannot show as text.
+
+**New upstream, already covered by existing hunks:**
+
+- AI shopping health's `agentic_commerce_ucp_toggled` and `sales_readiness_*` Tracks events and its
+  `woocommerce_tracker_data` block go nowhere with tracking severed.
+- The bundled jetpack-connection package gains Site Health tests, a daily connection test and a Connectors
+  screen card, and WooCommerce now requests its `identity_crisis` feature. All of it starts from
+  `init_jetpack_connection_config()`, which we leave unhooked.
+
+**Left alone, worth knowing about:**
+
+- Nothing is scanned until someone opens the AI tools Overview or AI shopping health (or asks through REST or
+  an ability). That first visit queues a scan, which then repeats every night: up to 5,000 products in
+  batches of 200, plus requests to the store's own pages. It can be turned off on the AI shopping health page
+  (`woocommerce_agent_readiness_daily_scan` = `no`).
+- "Connect to WordPress.com" on the same tab contacts WordPress.com only when clicked.
+- WooCommerce now answers `/llms.txt` when nothing else does (`woocommerce_enable_llms_txt` filter) and adds
+  missing Open Graph tags to shop and product pages (`woocommerce_enable_open_graph` filter). Both are on by
+  default and local.
+- The database update adds an indexed `mpn` column to the product lookup table.
+
+Feature pin still covers 22 options; no `enabled_by_default` or `deprecated_since` changes. Drift watchlist:
+every count at baseline. Outbound HTTP: two new WooCommerce callsites, the rules fetch above and the scan's
+requests to the store itself.
+
+Verified against a pristine 11.4.1 extraction in the `patch -p1 --directory=woocommerce` shape `wpatch`
+uses: zero rejects, fuzz or offset; `php -l` clean on every changed PHP file. Not yet validated on a live site.
+
+---
+
 ## 11.3.2 — 2026-12-10
 
 Bump-only. The 11.3.1 patch applied cleanly with zero offset; the only content change is the badge,

@@ -61,6 +61,7 @@ Patches are provided per WooCommerce version. Check the `patches/` directory for
 
 | WooCommerce | Patch file |
 |---|---|
+| 11.4.1 | `patches/woocommerce-11.4.1.patch` |
 | 11.3.2 | `patches/woocommerce-11.3.2.patch` |
 | 11.3.1 | `patches/woocommerce-11.3.1.patch` |
 | 11.3.0 | `patches/woocommerce-11.3.0.patch` |

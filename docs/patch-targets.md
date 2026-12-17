@@ -2,7 +2,7 @@
 
 Research notes on what we patch, why, and what we might patch in the future.
 
-Last updated: 2026-10-07
+Last updated: 2026-12-17
 
 ---
 
@@ -36,6 +36,7 @@ Last updated: 2026-10-07
 | `src/Admin/Features/MarketingRecommendations/MarketingRecommendationsDataSourcePoller.php` | `get_data_sources()` | Early return `[]` | Blocks marketing tab recommendation fetches from `woocommerce.com` |
 | `src/Admin/Features/MarketingRecommendations/MiscRecommendationsDataSourcePoller.php` | `get_data_sources()` | Early return `[]` | Blocks misc marketing recommendation fetches from `woocommerce.com` |
 | `src/Admin/RemoteInboxNotifications/RemoteInboxNotificationsDataSourcePoller.php` | `get_data_sources()` | Early return `[]` | Blocks promotional inbox notification fetches (daily cron) from `woocommerce.com`. 11.3.0 added withdrawn-alert cleanup (`RemoteInboxNotificationsEngine::hide_withdrawn_alerts()`), driven by a published-slug snapshot the poller records per fetch. With no data sources the snapshot is never recorded, so `get_published_snapshot()` returns `null` and the cleanup is a no-op |
+| `src/Internal/AgentReadiness/RemoteRules.php` | `refresh()` | Early return `false` | **Tier 1.** Added in 11.4.0. Blocks the AI shopping health rules fetch from `woocommerce.com/wp-json/wccom/agent-readiness/1.0/rules.json`, made before every scan with the site URL in the user agent. The bundled checks run instead. Upstream also skips it when `woocommerce_show_marketplace_suggestions` is `no`, which we force; the early return removes the dependency on that option. A URL set with the `woocommerce_agent_readiness_rules_url` filter is blocked too |
 | `src/Internal/Admin/FeaturePlugin.php` | `new ExtensionsWithoutSubscription()` | Comment out | **Tier 1.** Added in 11.3.0. An inbox warning refreshed on `admin_head` of every WC admin page: "X doesn't have an active subscription … Subscribe on WooCommerce.com", linking to My Subscriptions with `utm_campaign=pu_inbox_purchase`. On a store **not** connected to WooCommerce.com, `WC_Helper_Updater::get_plugins_without_subscription()` returns every active WooCommerce.com extension without checking anything, so the warning appears for every one, whether or not a subscription exists. Connected stores also fetch the subscription list from WooCommerce.com once a day to feed it. Notes already created by unpatched 11.3.0 stay in the inbox until dismissed. `WooSubscriptionsNotes` (connected stores' expiry notes) is left alone |
 | `src/Internal/Admin/Settings/Payments.php` | `get_extension_suggestions` call | Comment out | Prevents extension suggestions appearing on Payments settings page |
 | `src/Internal/Admin/Settings/PaymentsProviders.php` | `get_extension_suggestions()` | Early return empty structure | Prevents extension suggestion lookups |
@@ -128,7 +129,7 @@ It does **not** block `WC_Install::enable_email_improvements_for_existing_mercha
 
 ## Drift Watchlist
 
-A clean apply proves a hunk still *fits*. It does not prove the hunk still *does* anything. These are the targets that can go silently dead on a WooCommerce upgrade, with the anchor to check and the baseline count as of clean 11.2.0 (every count unchanged from 11.1.0 through 11.3.2, except the `deprecated_since` row, which rose to 5 in 11.3.0). Nothing in `patch`, `php -l` or the apply log will flag any of them.
+A clean apply proves a hunk still *fits*. It does not prove the hunk still *does* anything. These are the targets that can go silently dead on a WooCommerce upgrade, with the anchor to check and the baseline count as of clean 11.2.0 (every count unchanged from 11.1.0 through 11.4.1, except the `deprecated_since` row, which rose to 5 in 11.3.0). Nothing in `patch`, `php -l` or the apply log will flag any of them.
 
 Run from the **clean** extraction, not the patched one — and against the **final** build, not an RC: the admin bundle can be rebuilt between the two.
 
@@ -159,6 +160,12 @@ Targets identified during analysis that are not yet patched, either because they
 Kept for the correction. The original note guessed the caller was one of the minified bundles in `vendor/automattic/jetpack-connection/dist/` and concluded patching it would be too fragile. That diagnosis was **wrong**: the caller is wc-admin's own `isJetpackConnected` resolver, which builds the path from a `"/jetpack/v4"` constant (so the literal string never appears in the bundle, which is why grepping for it found only the vendor dist files). The fix was a `wp-api-fetch` middleware rather than any JS patching — see the `WCAdminAssets.php` row under Jetpack Connection above. Re-verified against 11.0.0: the resolver is unchanged and the interceptor is still required.
 
 **Remaining gap:** the `getJetpackConnectionData` resolver fetches `/jetpack/v4/connection/data`, which the interceptor's `connection$` anchor deliberately does not match. Pre-existing, not a regression, and only fires on surfaces that select that data. Widen the regex if it shows up in access logs.
+
+### AI shopping health (nightly catalogue scan)
+
+- **File:** `src/Internal/AgentReadiness/ScheduledScan.php`, registered in `includes/class-woocommerce.php`
+- **What it does:** New in 11.4.0, no feature flag. The first visit to the AI tools Overview or AI shopping health queues a scan that repeats nightly: up to 5,000 products, plus requests to the store's own pages.
+- **Why not patched yet:** Local work, nothing leaves the site (the rules fetch is blocked, see Marketplace & Upsells), and it never starts on a store where nobody opens the page. If it proves costly, force `woocommerce_agent_readiness_daily_scan` to `no`, which keeps the on-demand check.
 
 ### WC_Admin_Addons (Addons page fetches)
 
