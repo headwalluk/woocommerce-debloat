@@ -6,8 +6,11 @@ All notable changes to the patch set are documented here, grouped by WooCommerce
 
 ## 11.4.1 — 2026-12-17
 
-Base is the 11.3.2 patch, which applied with offsets but no fuzz or rejects. One new target; badge bumped to
-`&#10003; Patched 2026-12-17`, green style and `PHP_INT_MAX` unchanged. 26 files (was 25).
+Base is the 11.3.2 patch, which applied with offsets but no fuzz or rejects. Two new targets and one repaired;
+badge bumped to `&#10003; Patched 2026-12-17`, green style and `PHP_INT_MAX` unchanged. 27 files (was 25).
+
+**Revised the same day** to add the geolocation and checkout pixel changes below, both found by an outside
+review. Neither problem is new in 11.4. The first 11.4.1 build has 26 files and the same badge date.
 
 **New: block the AI shopping rules fetch (tier 1, early return).** 11.4.0 adds AI shopping health
 (`src/Internal/AgentReadiness/`), with no feature flag, so it is on for every store as WooCommerce >
@@ -19,6 +22,23 @@ return means we do not depend on that. It also blocks a custom URL set with the
 `woocommerce_agent_readiness_rules_url` filter.
 A rules file already stored by an unpatched 11.4.x stays in use, frozen, until the
 `woocommerce_agent_readiness_remote_rules` option is deleted.
+
+**New: no external IP lookup when customer geolocation fails (tier 1).** With a "Geolocate" default customer
+location and no country from a header, MaxMind or an extension, `wc_get_customer_geolocation()` fell back to
+looking up the server's own public IP. That tried up to four third-party services (ipify, ipecho, ident.me,
+tnedi.me), each blocking for up to two seconds, once a day per visitor IP. The result was the hosting
+country, or nothing without a MaxMind database. The patch passes `false` for the `$fallback` argument in
+`includes/wc-core-functions.php`, so the store's configured default location applies instead. Headers, MaxMind
+and extension filters still run. A local development site that relied on the fallback now gets the default
+location too.
+
+**Repaired: the checkout address autocomplete pixel (tier 1).** The old hunk edited `createStatsdURL()` in
+`a8c-address-autocomplete-service.js`, but sites load the `.min.js` copy unless `SCRIPT_DEBUG` is on, so it had
+no effect in production. It is replaced by a hunk in
+`src/Internal/AddressProvider/AbstractAutomatticAddressProvider.php` that always sends `canTelemetry: false`,
+which both scripts obey. Address search and selection are unchanged. Exposure was limited: WooPayments
+(checked at 11.3.1) follows `WC_Site_Tracking::is_tracking_enabled()`, which we already force off, so only
+another provider that ignores that setting could have sent it.
 
 There is no 11.4.0 patch. 11.4.1 replaced it a day later and differs by one code change, in
 `html-order-item-meta.php`: the order item meta edit form now falls back to the stored key or value only

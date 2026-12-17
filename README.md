@@ -32,6 +32,10 @@ Each patch targets a specific version of WooCommerce. The changes are conservati
 - Disables `WC_WCCOM_Site::load()`, which registers REST endpoints that allow Automattic to remotely install plugins on your site and hooks into `determine_current_user` on every request
 - Disables the Jetpack `Users_Connection_Admin` initialisation
 
+**Checkout & geolocation**
+- Stops the checkout address autocomplete script sending timing data to `pixel.wp.com`. Address lookup itself is unaffected
+- On stores that geolocate customers, stops WooCommerce looking up your server's own IP address through third-party services when a visitor's country can't be found (WC 11.4.1+). That could hold up a page for several seconds, and it gave the visitor your server's country
+
 **Options enforcement**
 - Force-sets the following options to `no` on every load, preventing them from being silently re-enabled by an update:
   - `woocommerce_allow_tracking`

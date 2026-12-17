@@ -1,15 +1,3 @@
-diff -ruN woocommerce-11.4.1/assets/js/frontend/a8c-address-autocomplete-service.js woocommerce-11.4.1-patched/assets/js/frontend/a8c-address-autocomplete-service.js
---- woocommerce-11.4.1/assets/js/frontend/a8c-address-autocomplete-service.js	2026-10-26 13:38:24.000000000 +0000
-+++ woocommerce-11.4.1-patched/assets/js/frontend/a8c-address-autocomplete-service.js	2026-12-17 17:26:21.842976751 +0000
-@@ -474,6 +474,8 @@
- }
- 
- function createStatsdURL( sectionName, events ) {
-+	// Disable address autocomplete tracking pixel to pixel.wp.com.
-+	return '';
- 	if ( ! Array.isArray( events ) ) {
- 		events = [ events ]; // Only a single event was passed to process.
- 	}
 diff -ruN woocommerce-11.4.1/includes/admin/helper/class-wc-helper.php woocommerce-11.4.1-patched/includes/admin/helper/class-wc-helper.php
 --- woocommerce-11.4.1/includes/admin/helper/class-wc-helper.php	2026-12-01 13:13:00.000000000 +0000
 +++ woocommerce-11.4.1-patched/includes/admin/helper/class-wc-helper.php	2026-12-17 17:26:21.842976751 +0000
@@ -285,6 +273,19 @@ diff -ruN woocommerce-11.4.1/includes/wccom-site/class-wc-wccom-site.php woocomm
  		self::includes();
  
  		add_action( 'woocommerce_wccom_install_products', array( 'WC_WCCOM_Site_Installer', 'install' ) );
+diff -ruN woocommerce-11.4.1/includes/wc-core-functions.php woocommerce-11.4.1-patched/includes/wc-core-functions.php
+--- woocommerce-11.4.1/includes/wc-core-functions.php	2026-12-01 13:13:00.000000000 +0000
++++ woocommerce-11.4.1-patched/includes/wc-core-functions.php	2026-12-17 17:50:50.661084179 +0000
+@@ -1200,7 +1200,8 @@
+ 		return $fallback;
+ 	}
+ 
+-	$geolocation = WC_Geolocation::geolocate_ip( '', true, false );
++	// No external IP fallback: it looks up the server's own IP, with up to four blocking requests per visitor IP.
++	$geolocation = WC_Geolocation::geolocate_ip( '', false, false );
+ 
+ 	if ( empty( $geolocation['country'] ) ) {
+ 		return $fallback;
 diff -ruN woocommerce-11.4.1/src/Admin/API/Options.php woocommerce-11.4.1-patched/src/Admin/API/Options.php
 --- woocommerce-11.4.1/src/Admin/API/Options.php	2026-11-19 17:26:48.000000000 +0000
 +++ woocommerce-11.4.1-patched/src/Admin/API/Options.php	2026-12-17 17:26:21.846976799 +0000
@@ -396,6 +397,19 @@ diff -ruN woocommerce-11.4.1/src/Blocks/DependencyDetection.php woocommerce-11.4
  	 *
  	 * @var array<string, string>
  	 */
+diff -ruN woocommerce-11.4.1/src/Internal/AddressProvider/AbstractAutomatticAddressProvider.php woocommerce-11.4.1-patched/src/Internal/AddressProvider/AbstractAutomatticAddressProvider.php
+--- woocommerce-11.4.1/src/Internal/AddressProvider/AbstractAutomatticAddressProvider.php	2025-11-24 18:10:10.000000000 +0000
++++ woocommerce-11.4.1-patched/src/Internal/AddressProvider/AbstractAutomatticAddressProvider.php	2026-12-17 17:50:50.661084179 +0000
+@@ -300,7 +300,8 @@
+ 				'var a8cAddressAutocompleteServiceKeys = a8cAddressAutocompleteServiceKeys || {}; a8cAddressAutocompleteServiceKeys[ %1$s ] = { key: %2$s, canTelemetry: %3$s };',
+ 				wp_json_encode( $this->id, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
+ 				wp_json_encode( $this->get_jwt(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES ),
+-				wp_json_encode( false !== $this->can_telemetry() && (bool) $this->can_telemetry(), JSON_HEX_TAG | JSON_UNESCAPED_SLASHES )
++				// Never allow the pixel.wp.com timing beacon, whatever the provider says. Covers the .js and .min.js scripts.
++				'false'
+ 			),
+ 			'before'
+ 		);
 diff -ruN woocommerce-11.4.1/src/Internal/Admin/FeaturePlugin.php woocommerce-11.4.1-patched/src/Internal/Admin/FeaturePlugin.php
 --- woocommerce-11.4.1/src/Internal/Admin/FeaturePlugin.php	2026-12-01 13:13:00.000000000 +0000
 +++ woocommerce-11.4.1-patched/src/Internal/Admin/FeaturePlugin.php	2026-12-17 17:26:21.846976799 +0000
