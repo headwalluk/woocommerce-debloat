@@ -69,7 +69,11 @@ every count at baseline. Outbound HTTP: two new WooCommerce callsites, the rules
 requests to the store itself.
 
 Verified against a pristine 11.4.1 extraction in the `patch -p1 --directory=woocommerce` shape `wpatch`
-uses: zero rejects, fuzz or offset; `php -l` clean on every changed PHP file. Not yet validated on a live site.
+uses: zero rejects, fuzz or offset; `php -l` clean on every changed PHP file. Deployed via `wpatch` to a development
+site on 2026-12-17 and confirmed good. With customer geolocation on, a visitor with no known country got the
+store's base country with no outbound requests, and a country header was still respected. Checkout address
+autocomplete was not tested there, because that site has no active address provider. Not yet validated on a
+production site.
 
 ---
 
