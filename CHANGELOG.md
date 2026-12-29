@@ -32,7 +32,10 @@ Drift watchlist: every count at baseline. `FeaturesController.php` and `Comparis
 byte-identical to 11.4.1. Outbound HTTP callsites are flat against 11.4.1.
 
 Verified against a pristine 11.4.2 extraction in the `patch -p1 --directory=woocommerce` shape `wpatch` uses:
-zero rejects, fuzz or offset; `php -l` clean on every changed PHP file. Not yet validated on a live site.
+zero rejects, fuzz or offset; `php -l` clean on every changed PHP file. Deployed via `wpatch` to a development
+site on 2026-12-29: installed files are identical to the patched build, the database update was scheduled
+without error, and the home, shop, basket and account pages load. No test order was placed there. Not yet
+validated on a production site.
 
 ---
 
