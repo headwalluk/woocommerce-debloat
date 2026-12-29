@@ -4,6 +4,38 @@ All notable changes to the patch set are documented here, grouped by WooCommerce
 
 ---
 
+## 11.4.2 — 2026-12-29
+
+Bump-only. The 11.4.1 patch applied without fuzz or rejects; one hunk (`class-wc-helper.php`) moved 75 lines.
+The only content change is the badge, bumped to `&#10003; Patched 2026-12-29`, green style and `PHP_INT_MAX`
+unchanged. 27 files, as before.
+
+11.4.2 is a security release: 25 security fixes and 4 bug fixes, covering checkout and order payment locking,
+REST API key and customer permissions, anonymised orders, CSV import paths and export escaping, and the
+WooCommerce.com connection flow. Nothing adds an outbound call, a cron job, a Tracks event or a REST route.
+
+**Patch targets touched upstream, hunks still effective:**
+
+- `class-experimental-abtest.php`: `request_assignment()` now sends its arguments in the URL. Our early return
+  sits above that code.
+- `class-wc-helper.php`: the WooCommerce.com connection return step now checks a single-use state value. It is
+  well away from our hunk, and still calls `send_tracking_data()`, which we early-return.
+
+**Upstream changes worth knowing about:**
+
+- Pages that include cart data (such as the Cart, Checkout and All Products blocks) are now non-cacheable for
+  shoppers with a session, even with an empty cart. Cache hit rates may dip on some stores.
+- The database update deletes REST API keys whose user no longer exists, and logs the count to `wc-updater`.
+- The `checkout/form-pay.php` template now escapes order totals. Themes that override it need their copy updated.
+
+Drift watchlist: every count at baseline. `FeaturesController.php` and `ComparisonOperation.php` are
+byte-identical to 11.4.1. Outbound HTTP callsites are flat against 11.4.1.
+
+Verified against a pristine 11.4.2 extraction in the `patch -p1 --directory=woocommerce` shape `wpatch` uses:
+zero rejects, fuzz or offset; `php -l` clean on every changed PHP file. Not yet validated on a live site.
+
+---
+
 ## 11.4.1 — 2026-12-17
 
 Base is the 11.3.2 patch, which applied with offsets but no fuzz or rejects. Two new targets and one repaired;
